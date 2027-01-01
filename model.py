@@ -147,11 +147,52 @@ def make_activation(kind='relu'):
       "backward" : backward
     }
 
-# Step 5 - initialize_weights (not yet solved)
-# TODO: implement
+# Step 5 - initialize_weights
+def initialize_weights(in_dim, out_dim, scheme='he'):
+    """Return (W, b) for a dense layer.
 
-# Step 6 - make_loss (not yet solved)
-# TODO: implement
+    Inputs:
+      in_dim: int fan-in
+      out_dim: int fan-out
+      scheme: str initialization family (default 'he')
+
+    Returns:
+      W: np.ndarray shape (in_dim, out_dim), finite, symmetry-breaking,
+         scale stable with depth (fan-in dependent)
+      b: np.ndarray shape (out_dim,), near zero
+    """
+    sigma = np.sqrt(2 / (in_dim))
+
+    W = np.random.randn(in_dim, out_dim) * sigma
+    b = np.zeros((out_dim, ))
+
+    return W, b
+
+# Step 6 - make_loss
+def make_loss(kind='cross_entropy'):
+    """Return a classification loss_fn(logits, labels) -> (loss, d_logits).
+
+    Inputs to loss_fn:
+      logits: (batch, C) float array of raw class scores
+      labels: (batch,) int array of class indices in [0, C)
+    Outputs:
+      loss: Python float, mean scalar loss over the batch (finite)
+      d_logits: (batch, C) gradient of loss w.r.t. logits (finite)
+    Must pass gradient_check, be minimized by confident correct predictions,
+    and stay finite under saturated logits.
+    """
+    # TODO: your approach here
+    def loss_fn(logits, labels):
+      labels_one_hot = np.zeros_like(logits)
+      labels_one_hot[np.arange(len(labels)), labels] = 1.0
+      logits_shifted = logits - np.max(logits, axis=1, keepdims=True)
+      y_hat =  np.exp(logits_shifted) / np.maximum(np.sum(np.exp(logits_shifted), axis=1, keepdims=True), 1e-12)
+
+      loss = -1.0 * np.mean(np.sum(labels_one_hot * np.log(np.maximum(y_hat, 1e-12)), axis=1))
+      d_logits = (y_hat - labels_one_hot) / len(logits)
+
+      return loss, d_logits
+    return loss_fn
 
 # Step 7 - make_sequential (not yet solved)
 # TODO: implement

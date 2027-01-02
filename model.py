@@ -336,8 +336,44 @@ def train_step(model, loss_fn, optimizer, x_batch, y_batch):
 
     return loss_before
 
-# Step 11 - train (not yet solved)
-# TODO: implement
+# Step 11 - train
+def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
+    """Run a deterministic minibatch training loop.
+
+    Inputs:
+      model: sequential model dict with 'forward', 'backward', 'params'
+      loss_fn: callable (logits, y) -> (loss, d_logits)
+      optimizer: dict with 'step'(grads) applying in-place parameter updates
+      x: np.ndarray of shape (N, D) training features
+      y: np.ndarray of shape (N,) integer class labels
+      epochs: int, number of full passes over the data
+      batch_size: int, minibatch size
+      seed: int, RNG seed for deterministic shuffling / batching
+
+    Returns:
+      history: list[float] of length `epochs`; history[t] is the mean
+      train_step loss over minibatches in epoch t.
+      Model parameters are updated in place; shapes unchanged.
+    """
+
+    rng = np.random.default_rng(seed=seed)
+    history = []
+
+    for epoch in range(epochs):
+      idx_shuffle = np.arange(len(x))
+      rng.shuffle(idx_shuffle)
+
+      epoch_losses = []
+      for start in range(0, len(x), batch_size):
+        indexes = idx_shuffle[start:start + batch_size]
+        x_batch, y_batch = x[indexes], y[indexes]
+
+        loss = train_step(model, loss_fn, optimizer, x_batch, y_batch)
+        epoch_losses.append(loss)
+
+      history.append(float(np.mean(epoch_losses)))
+
+    return history
 
 # Step 12 - design_network (not yet solved)
 # TODO: implement

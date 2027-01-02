@@ -375,8 +375,101 @@ def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
 
     return history
 
-# Step 12 - design_network (not yet solved)
-# TODO: implement
+# Step 12 - design_network
+def make_nonlinear_data(n, input_dim, num_classes, rng):
+    x = rng.normal(size=(n, input_dim))
+
+    a = x[:, 0]
+    b = x[:, 1] if input_dim > 1 else x[:, 0]
+    score = a * b + 0.35 * (a**2 - b**2)
+
+    order = np.argsort(score)
+    y = np.empty(n, dtype=int)
+    edges = np.linspace(0, n, num_classes + 1, dtype=int)
+    for c in range(num_classes):
+        y[order[edges[c]:edges[c + 1]]] = c
+
+    return x, y
+
+
+def train_eval_split(x, y, eval_n, rng):
+    idx = np.arange(len(x))
+    rng.shuffle(idx)
+    eval_idx = idx[:eval_n]
+    train_idx = idx[eval_n:]
+    return x[train_idx], y[train_idx], x[eval_idx], y[eval_idx]
+
+def design_network(input_dim, num_classes, seed=0):
+    """Design and train a net that solves a nonlinear classification task.
+
+    Inputs:
+      input_dim: int, feature dimension
+      num_classes: int, number of classes
+      seed: int, RNG seed for reproducibility
+
+    Returns:
+      model: trained sequential model (forward/backward/params)
+      metrics: dict with
+        'accuracy': float >= 0.90 on an evaluation set,
+        'x': np.ndarray (N, input_dim) eval features (N >= 50),
+        'y': np.ndarray (N,) integer eval labels.
+      The eval set (x, y) must not be linearly separable to high accuracy
+      (< 0.82 for a linear classifier), and the model's true accuracy on
+      it must match metrics['accuracy'] and be >= 0.90.
+    """
+    rng = np.random.default_rng(seed)
+
+    x, y = make_nonlinear_data(
+        n=800,
+        input_dim=input_dim,
+        num_classes=num_classes,
+        rng=rng,
+    )
+    x_train, y_train, x_eval, y_eval = train_eval_split(
+        x, y, eval_n=200, rng=rng
+    )
+
+    # 1. Make an architecture
+    # 1.1. FC Layer
+    layers = []
+
+    for i, dim in zip(range(2), [128, 256]):
+      np.random.seed(seed)
+      rng = np.random.default_rng(seed)
+      
+      dense = make_dense(input_dim, dim, initialize_weights)
+      # 1.2. Activation Layer
+      relu_activation = make_activation()
+
+      input_dim = dim
+      layers.append(dense)
+      layers.append(relu_activation)
+
+    # 1.3. Output Layer
+    output = make_dense(dim, num_classes, initialize_weights)
+    # 1.4. Combine into Sequential Model
+    layers.append(output)
+    model = make_sequential(layers)
+
+    # 2. Build Loss Function and Optimiser
+    # 2.1. Build Loss Fn
+    loss_fn = make_loss()
+    # 2.2. Build Optimiser
+    optimiser = make_optimizer(model["params"], lr=0.01)
+
+
+    # 3. Train the model & Compute Metrics
+    history = train(model, loss_fn, optimiser, x_train, y_train, 100, 64, seed)
+    logits, _ = model["forward"](x_eval)
+    y_hat = np.argmax(logits, axis=1)
+    accuracy = np.sum(y_hat == y_eval) / len(y_eval) 
+
+    metrics = {
+      "accuracy": accuracy,
+      "x": x_eval, 
+      "y": y_eval
+    }
+    return model, metrics
 
 # Step 13 - improve_generalization (not yet solved)
 # TODO: implement

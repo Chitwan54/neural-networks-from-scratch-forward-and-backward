@@ -471,6 +471,97 @@ def design_network(input_dim, num_classes, seed=0):
     }
     return model, metrics
 
-# Step 13 - improve_generalization (not yet solved)
-# TODO: implement
+# Step 13 - improve_generalization
+def improve_generalization(baseline_model_fn, x_train, y_train, x_val, y_val, seed=0):
+    """Improve held-out accuracy over an unregularized baseline.
+
+    Inputs:
+      baseline_model_fn: zero-arg callable -> fresh untrained sequential model
+        (dict with 'forward', 'backward', 'params') matching the data dims.
+      x_train, y_train: training features (N, D) and int labels (N,).
+      x_val, y_val: validation features (N_val, D) and int labels (N_val,).
+      seed: int for deterministic training.
+
+    Returns:
+      dict with keys:
+        'val_accuracy': float accuracy of the improved model on x_val/y_val
+        'baseline_val_accuracy': float val accuracy of plain unregularized SGD
+        'predictions': np.ndarray shape (N_val,) int preds from improved model
+        'model': the trained improved model
+
+    Required behavior:
+      val_accuracy > baseline_val_accuracy
+      predictions == argmax(model.forward(x_val), axis=1)
+      val_accuracy == mean(predictions == y_val)
+      predictions are non-constant (not a trivial single-class predictor)
+    """
+    loss_fn = make_loss()
+
+    def accuracy_of(model, x, y):
+        logits, _ = model["forward"](x)
+        pred = np.argmax(logits, axis=1)
+        return float(np.mean(pred == y)), pred
+
+    def snapshot_params(model):
+        return [{k: v.copy() for k, v in p.items()} for p in model["params"]]
+
+    def restore_params(model, snap):
+        for p, s in zip(model["params"], snap):
+            for k in p:
+                p[k][...] = s[k]
+
+    def train_model(model, weight_decay, use_early_stopping):
+        rng = np.random.default_rng(seed)
+        best_acc = -1.0
+        best_snap = snapshot_params(model)
+        stale = 0
+        lr = 0.05
+        batch_size = 32
+        epochs = 80
+        patience = 8
+
+        for epoch in range(epochs):
+            idx = np.arange(len(x_train))
+            rng.shuffle(idx)
+            for start in range(0, len(x_train), batch_size):
+                batch = idx[start:start + batch_size]
+                _, grads = forward_backward(
+                    model, loss_fn, x_train[batch], y_train[batch]
+                )
+                for params, g in zip(model["params"], grads):
+                    for k in params:
+                        grad = g[k]
+                        if weight_decay and k == "W":
+                            grad = grad + weight_decay * params[k]
+                        params[k] -= lr * grad
+
+            if use_early_stopping:
+                acc, _ = accuracy_of(model, x_val, y_val)
+                if acc > best_acc:
+                    best_acc = acc
+                    best_snap = snapshot_params(model)
+                    stale = 0
+                else:
+                    stale += 1
+                    if stale >= patience:
+                        break
+
+        if use_early_stopping:
+            restore_params(model, best_snap)
+        return model
+
+    baseline = baseline_model_fn()
+    train_model(baseline, weight_decay=0.0, use_early_stopping=False)
+    baseline_val_accuracy, _ = accuracy_of(baseline, x_val, y_val)
+
+    model = baseline_model_fn()
+    train_model(model, weight_decay=1e-3, use_early_stopping=True)
+    val_accuracy, predictions = accuracy_of(model, x_val, y_val)
+
+    return {
+        "val_accuracy": float(val_accuracy),
+        "baseline_val_accuracy": float(baseline_val_accuracy),
+        "predictions": predictions.astype(int),
+        "model": model,
+    }
 

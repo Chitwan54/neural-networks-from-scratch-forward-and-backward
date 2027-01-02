@@ -5,7 +5,7 @@ Run this with: python scaffold.py
 Uses functions defined in model.py.
 """
 
-from model import *  # noqa: F401, F403 (pulls in your solution functions)
+from model import *  # noqa: F401, F403
 
 """End-to-end demo: NumPy neural net from scratch on a nonlinear dataset."""
 import numpy as np

@@ -1,42 +1,30 @@
 """
 Neural Networks From Scratch: Forward and Backward
-
-Assembled from your step-by-step solutions.
 """
 
 import numpy as np
 
-# Step 1 - numerical_gradient
+
 def numerical_gradient(f, x, eps=1e-5):
-    # TODO: Estimate the gradient of scalar f w.r.t. array x via central finite differences
     grad = np.zeros_like(x, dtype=float)
     indexes = np.ndindex(x.shape)
 
     for i in indexes:
-
-        # Set original value to x + eps
         x[i] = x[i] + eps
         f_plus = f(x)
-
-        # Set back to original values
         x[i] = x[i] - eps
 
-        # Set to x - eps
         x[i] = x[i] - eps
         f_minus = f(x)
-
-        # Set back to originla value
         x[i] = x[i] + eps
 
         df = (f_plus - f_minus) / (2.0 * eps)
-
         grad[i] = df
-    
+
     return grad
 
-# Step 2 - gradient_check
+
 def gradient_check(analytic_grad, numeric_grad, tol=1e-5):
-    # TODO: Return max relative error between analytic and numeric gradients.
     analytic_grad = np.asarray(analytic_grad)
     numeric_grad = np.asarray(numeric_grad)
 
@@ -46,7 +34,7 @@ def gradient_check(analytic_grad, numeric_grad, tol=1e-5):
 
     return float(np.max(num / denom))
 
-# Step 3 - make_dense
+
 def make_dense(in_dim, out_dim, weight_init_fn):
     """Create a fully connected layer.
 
@@ -61,29 +49,19 @@ def make_dense(in_dim, out_dim, weight_init_fn):
       backward(dout, cache) -> (dx, grads) with grads {'W', 'b'}
         Analytic dx/dW/db must match numerical_gradient via gradient_check.
     """
-    
-
-    # 1. Weight Initialisation
     W, b = weight_init_fn(in_dim, out_dim)
 
-    # 2. Forward Pass
     def forward(x):
       y = x @ W + b
       cache = (x, W, b)
       return y, cache
 
-    # Backward pass
     def backward(dout, cache):
       x, W, b = cache
 
-      # Chain Rule
       dx = dout @ W.T
-
-      # dL/dW = dL/dy * dy/dW
       dW = x.T @ dout
-
-      # dL/db = dL/dy * dy/dB
-      db = np.sum(dout, axis=0)   
+      db = np.sum(dout, axis=0)
 
       return dx, {"W": dW, "b": db}
 
@@ -94,7 +72,7 @@ def make_dense(in_dim, out_dim, weight_init_fn):
       "backward" : backward
     }
 
-# Step 4 - make_activation
+
 def make_activation(kind='relu'):
     """Create a genuinely nonlinear elementwise activation layer.
 
@@ -113,18 +91,16 @@ def make_activation(kind='relu'):
     Must be elementwise and non-affine; analytic dx must match
     numerical_gradient / gradient_check.
     """
-    # TODO: your approach here
     params = dict()
 
     def forward(x):
-
       if kind == "relu":
         y = np.maximum(0, x)
       elif kind == "tanh":
         y = np.tanh(x)
       elif kind == "sigmoid":
         y = 1 / (1 + np.exp(-x))
-      
+
       return y, (x, y)
 
     def backward(dout, cache):
@@ -147,7 +123,7 @@ def make_activation(kind='relu'):
       "backward" : backward
     }
 
-# Step 5 - initialize_weights
+
 def initialize_weights(in_dim, out_dim, scheme='he'):
     """Return (W, b) for a dense layer.
 
@@ -168,7 +144,7 @@ def initialize_weights(in_dim, out_dim, scheme='he'):
 
     return W, b
 
-# Step 6 - make_loss
+
 def make_loss(kind='cross_entropy'):
     """Return a classification loss_fn(logits, labels) -> (loss, d_logits).
 
@@ -181,7 +157,6 @@ def make_loss(kind='cross_entropy'):
     Must pass gradient_check, be minimized by confident correct predictions,
     and stay finite under saturated logits.
     """
-    # TODO: your approach here
     def loss_fn(logits, labels):
       labels_one_hot = np.zeros_like(logits)
       labels_one_hot[np.arange(len(labels)), labels] = 1.0
@@ -194,7 +169,7 @@ def make_loss(kind='cross_entropy'):
       return loss, d_logits
     return loss_fn
 
-# Step 7 - make_sequential
+
 def make_sequential(layers):
     """Compose protocol-honoring layers into one sequential model.
 
@@ -215,34 +190,31 @@ def make_sequential(layers):
       params: aggregated live view of all layer params, length len(layers),
         same order as layers (so in-place updates affect the model)
     """
-
     params = []
     for layer in layers:
       params.append(layer.get("params"))
 
     def forward(x):
-
       x_temp = x.copy()
       caches = []
-      
-      y = x_temp # In case empty list
+
+      y = x_temp
       for layer in layers:
-        y, cache = layer.get("forward")(x_temp) 
-        x_temp = y 
+        y, cache = layer.get("forward")(x_temp)
+        x_temp = y
         caches.append(cache)
 
       return y, tuple(caches)
 
     def backward(dout, cache):
-
       n_layers = len(layers)
       grads_list = [None for _ in range(n_layers)]
 
-      dx = dout # In case empty list
+      dx = dout
 
       for i in range(n_layers):
         dx, grads = layers[n_layers - (i + 1)].get("backward")(dout, cache[n_layers - (i + 1)])
-        dout = dx 
+        dout = dx
         grads_list[n_layers - (i+1)] = grads
 
       return dx, grads_list
@@ -253,7 +225,7 @@ def make_sequential(layers):
       "backward" : backward
     }
 
-# Step 8 - forward_backward
+
 def forward_backward(model, loss_fn, x, y):
     """Run one full forward-backward sweep on a batch.
 
@@ -270,17 +242,13 @@ def forward_backward(model, loss_fn, x, y):
       param_grads: nested np.ndarrays matching model['params'] layout
                    (gradients of loss w.r.t. every parameter)
     """
-
     logits, caches = model["forward"](x)
-
-    # Compute Loss
     loss, d_logits = loss_fn(logits, y)
-
     dx, param_grads = model["backward"](d_logits, caches)
 
     return loss, param_grads
 
-# Step 9 - make_optimizer
+
 def make_optimizer(params, lr=1e-2, kind='sgd'):
     """Build an optimizer that updates params in place.
 
@@ -296,9 +264,7 @@ def make_optimizer(params, lr=1e-2, kind='sgd'):
       within a modest fixed budget and keep values finite.
     """
     def step(grads):
-
       for i in range(len(params)):
-
         if kind == "sgd":
           if type(params[i]) == dict:
             for key in params[i].keys():
@@ -310,7 +276,7 @@ def make_optimizer(params, lr=1e-2, kind='sgd'):
       "step" : step
     }
 
-# Step 10 - train_step
+
 def train_step(model, loss_fn, optimizer, x_batch, y_batch):
     """Perform one complete optimization step over a minibatch.
 
@@ -325,18 +291,15 @@ def train_step(model, loss_fn, optimizer, x_batch, y_batch):
       loss: float, scalar batch loss evaluated BEFORE the parameter update.
       Model parameters are updated in place; shapes unchanged and values finite.
     """
-
-    # 1. Forward Pass and loss before the update
     loss_before, param_grads = forward_backward(model, loss_fn, x_batch, y_batch)
     params = model["params"]
 
-    # 2. Update the parameters
     step_fn = optimizer.get("step")
     step_fn(param_grads)
 
     return loss_before
 
-# Step 11 - train
+
 def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
     """Run a deterministic minibatch training loop.
 
@@ -355,7 +318,6 @@ def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
       train_step loss over minibatches in epoch t.
       Model parameters are updated in place; shapes unchanged.
     """
-
     rng = np.random.default_rng(seed=seed)
     history = []
 
@@ -375,7 +337,7 @@ def train(model, loss_fn, optimizer, x, y, epochs, batch_size, seed=0):
 
     return history
 
-# Step 12 - design_network
+
 def make_nonlinear_data(n, input_dim, num_classes, rng):
     x = rng.normal(size=(n, input_dim))
 
@@ -398,6 +360,7 @@ def train_eval_split(x, y, eval_n, rng):
     eval_idx = idx[:eval_n]
     train_idx = idx[eval_n:]
     return x[train_idx], y[train_idx], x[eval_idx], y[eval_idx]
+
 
 def design_network(input_dim, num_classes, seed=0):
     """Design and train a net that solves a nonlinear classification task.
@@ -429,49 +392,39 @@ def design_network(input_dim, num_classes, seed=0):
         x, y, eval_n=200, rng=rng
     )
 
-    # 1. Make an architecture
-    # 1.1. FC Layer
     layers = []
 
     for i, dim in zip(range(2), [128, 256]):
       np.random.seed(seed)
       rng = np.random.default_rng(seed)
-      
+
       dense = make_dense(input_dim, dim, initialize_weights)
-      # 1.2. Activation Layer
       relu_activation = make_activation()
 
       input_dim = dim
       layers.append(dense)
       layers.append(relu_activation)
 
-    # 1.3. Output Layer
     output = make_dense(dim, num_classes, initialize_weights)
-    # 1.4. Combine into Sequential Model
     layers.append(output)
     model = make_sequential(layers)
 
-    # 2. Build Loss Function and Optimiser
-    # 2.1. Build Loss Fn
     loss_fn = make_loss()
-    # 2.2. Build Optimiser
     optimiser = make_optimizer(model["params"], lr=0.01)
 
-
-    # 3. Train the model & Compute Metrics
     history = train(model, loss_fn, optimiser, x_train, y_train, 100, 64, seed)
     logits, _ = model["forward"](x_eval)
     y_hat = np.argmax(logits, axis=1)
-    accuracy = np.sum(y_hat == y_eval) / len(y_eval) 
+    accuracy = np.sum(y_hat == y_eval) / len(y_eval)
 
     metrics = {
       "accuracy": accuracy,
-      "x": x_eval, 
+      "x": x_eval,
       "y": y_eval
     }
     return model, metrics
 
-# Step 13 - improve_generalization
+
 def improve_generalization(baseline_model_fn, x_train, y_train, x_val, y_val, seed=0):
     """Improve held-out accuracy over an unregularized baseline.
 
@@ -564,4 +517,3 @@ def improve_generalization(baseline_model_fn, x_train, y_train, x_val, y_val, se
         "predictions": predictions.astype(int),
         "model": model,
     }
-

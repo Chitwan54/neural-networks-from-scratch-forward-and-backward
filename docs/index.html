@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Neural Networks From Scratch: Forward and Backward — Built on Deep-ML</title>
+  <title>Neural Networks From Scratch: Forward and Backward</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
   @media (prefers-color-scheme: dark) {
@@ -207,42 +207,42 @@
     
 
     <section class="section how-section" id="how-section">
-      <h2 class="section-title">How it was built</h2>
+      <h2 class="section-title">Overview</h2>
       
             <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 1: Gradient Verification Tools</h3>
-              <p class="part-description">Build central finite-difference numerical gradients and a relative-error checker used to validate every later analytic backward.</p>
+              <h3 class="part-title">Gradient Verification</h3>
+              <p class="part-description">Central finite-difference numerical gradients and a relative-error checker used to validate analytic backward passes.</p>
               
             </div>
           
             <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 2: Layers, Init, and Loss</h3>
-              <p class="part-description">Implement dense and nonlinear activation layers under a shared protocol, a symmetry-breaking initializer, and a numerically stable classification loss.</p>
+              <h3 class="part-title">Layers, Init, and Loss</h3>
+              <p class="part-description">Dense and nonlinear activation layers under a shared protocol, a symmetry-breaking initializer, and a numerically stable classification loss.</p>
               
             </div>
           
             <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 3: Composition and End-to-End Pass</h3>
-              <p class="part-description">Compose layers into a sequential model and run a full forward-backward sweep whose parameter gradients match gradient_check.</p>
+              <h3 class="part-title">Composition and End-to-End Pass</h3>
+              <p class="part-description">Layers compose into a sequential model, and a full forward-backward sweep produces parameter gradients that match gradient_check.</p>
               
             </div>
           
             <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 4: Optimization and Training Loop</h3>
-              <p class="part-description">Define an optimizer, a single train step that decreases loss, and a deterministic training loop that overfits a tiny batch.</p>
+              <h3 class="part-title">Optimization and Training Loop</h3>
+              <p class="part-description">An optimizer, a single train step that decreases loss, and a deterministic training loop that overfits a tiny batch.</p>
               
             </div>
           
             <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 5: Architecture Design and Generalization</h3>
-              <p class="part-description">Design a network that solves a nonlinear dataset and improve held-out accuracy via regularization without collapsing to a constant predictor.</p>
+              <h3 class="part-title">Architecture Design and Generalization</h3>
+              <p class="part-description">A network that solves a nonlinear dataset, with regularization that improves held-out accuracy without collapsing to a constant predictor.</p>
               
             </div>
           
     </section>
 
     <footer class="footer">
-      <p>Built by <strong>@Chitwan54</strong> on <a href="https://deep-ml.com" target="_blank">Deep-ML</a></p>
+      <p>Built by <strong>@Chitwan54</strong></p>
     </footer>
   </div>
 
